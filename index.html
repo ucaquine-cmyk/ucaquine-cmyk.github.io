@@ -533,7 +533,7 @@ footer .bde .chip{background:transparent;color:#fff;border-color:rgba(255,255,25
     <b>À titre informatif</b>
     <p>La pré-inscription ne réserve aucune place, ne t'engage à rien et ne remplace pas l'achat de cartons. Elle nous aide à estimer le nombre de participants pour bien préparer la soirée, et à changer de salle ou de lieu si vous êtes plus nombreux que prévu.</p>
   </div>
-  <form id="preForm" class="form" name="preinscription" method="POST" data-netlify="true" data-netlify-honeypot="bot-field">
+  <form id="preForm" class="form" name="preinscription" method="POST">
     <input type="hidden" name="form-name" value="preinscription">
     <p hidden><label>Ne pas remplir : <input name="bot-field"></label></p>
     <div class="field"><label for="pre-nom">Prénom et nom</label><input id="pre-nom" name="nom" type="text" autocomplete="name" required></div>
@@ -558,8 +558,8 @@ footer .bde .chip{background:transparent;color:#fff;border-color:rgba(255,255,25
         <option>Plus de 10 cartons</option>
       </select></div>
     <div class="field full check"><input id="pre-ok" name="ok" type="checkbox" value="oui" required><label for="pre-ok">J'ai compris que cette pré-inscription est donnée à titre informatif et ne réserve pas de place.</label></div>
-    <div class="field full"><button class="btn" type="submit" id="preSend">Envoyer ma pré-inscription</button>
-      <p class="note">Ces informations servent uniquement à organiser le quine.</p></div>
+    <div class="field full"><button class="btn" type="submit" id="preSend">Continuer</button>
+      <p class="note">Dernière étape : tes réponses s’affichent déjà remplies sur Google Forms, il ne te reste qu’à appuyer sur « Envoyer ». Ces informations servent uniquement à organiser le quine.</p></div>
   </form>
   <p class="err" id="preErr" role="alert" hidden></p>
   <div class="result ok" id="preOk" role="status" tabindex="-1" hidden><h3>Merci, c'est noté&nbsp;!</h3><p>On compte sur toi le mercredi 3 mars 2027 à 18 h.</p></div>
@@ -868,7 +868,7 @@ footer .bde .chip{background:transparent;color:#fff;border-color:rgba(255,255,25
 
   /* ---------- Pré-inscription ---------- */
   /* false : aperçu, la réponse part par mail. true : site déployé sur Netlify (Netlify Forms). */
-  var LIVE_FORM=false;
+  var GFORM='https://docs.google.com/forms/d/e/1FAIpQLSfqNhwQJYvvALuQAAqLokvFq4TFoUfP6bg7unH4f4Be0_-awA/viewform';
   var MAIL='uca.quine@gmail.com';
   var PRE_MAIL='uca.quine+preinscription@gmail.com'; /* même boîte Gmail, filtrable en un libellé à part */
   var form=document.getElementById('preForm'),preErr=document.getElementById('preErr');
@@ -886,16 +886,17 @@ footer .bde .chip{background:transparent;color:#fff;border-color:rgba(255,255,25
     e.preventDefault();
     preErr.hidden=true;
     var fd=new FormData(form);
-    if(!LIVE_FORM){mailFallback(fd);return}
-    var btn=document.getElementById('preSend');btn.disabled=true;
-    fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fd).toString()})
-      .then(function(r){if(!r.ok)throw new Error(r.status);form.hidden=true;say(document.getElementById('preOk'))})
-      .catch(function(){
-        btn.disabled=false;
-        preErr.textContent='L\u2019envoi a échoué. Réessaie, ou envoie-nous ta pré-inscription par mail ci-dessous.';
-        preErr.hidden=false;
-        mailFallback(fd);
-      });
+    var F=String(fd.get('formation')||''),P=parseInt(fd.get('personnes'),10)||1,C=String(fd.get('cartons')||'');
+    var prof=/Personnel/.test(F)?'Personnel / enseignant(e)':/Invit/.test(F)?'Parent / ami(e) / autre':'\u00c9tudiant(e)';
+    var cart=/^1 /.test(C)?'1 \u00e0 2':/^3 /.test(C)?'3 \u00e0 5':/^(6|Plus)/.test(C)?'6 ou plus':'Je ne sais pas encore';
+    var gf=new URLSearchParams();
+    gf.append('usp','pp_url');
+    gf.append('entry.1666921349',String(fd.get('nom')||''));
+    gf.append('entry.814111122',String(fd.get('email')||''));
+    gf.append('entry.246613487',prof);
+    gf.append('entry.1871934755',P>=5?'5 ou plus':String(P));
+    gf.append('entry.1910616088',cart);
+    window.location.href=GFORM+'?'+gf.toString();
   });
 
   /* ---------- Copier l'adresse ---------- */
